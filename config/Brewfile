@@ -1,0 +1,61 @@
+# Installed on every Mac. Use the canonical name that `brew info` prints, so
+# `mac status` can match it against what is installed.
+
+# Shell
+brew "starship" # prompt
+brew "zsh-completions"
+brew "fzf" # general purpose fuzzy-finder
+brew "zoxide" # better `cd`
+brew "coreutils"
+brew "colordiff"
+brew "up" # write pipes with instant live preview
+brew "watch" # run command repeatedly
+brew "tlrc" # better `man` (the maintained `tldr` client)
+
+# Files and search
+brew "ripgrep" # better `grep`
+brew "fd" # better `find`
+brew "bat" # better `cat`/`less`
+brew "tree" # print nice file trees
+brew "jq" # json explorer
+brew "gron" # json flattener
+
+# Git
+brew "gh" # GitHub CLI
+brew "git-extras"
+brew "diff-so-fancy" # the pager in .gitconfig
+brew "git-delta"
+brew "lazygit" # terminal git UI
+brew "tig" # terminal git browser
+
+# Development
+brew "bun" # runs this repo
+brew "n" # node version manager
+brew "neovim"
+brew "mkcert" # local HTTPS certs
+brew "htop" # better `top`
+brew "pstree" # `ps` as a tree
+
+# Apps
+cask "1password"
+cask "claude-code"
+cask "cleanshot"
+cask "docker-desktop"
+cask "flux-app"
+cask "ghostty"
+cask "google-chrome"
+cask "raycast"
+cask "slack"
+cask "tableplus"
+cask "visual-studio-code"
+cask "zed"
+
+# VS Code extensions
+vscode "anthropic.claude-code"
+vscode "dbaeumer.vscode-eslint"
+vscode "eamodio.gitlens"
+vscode "esbenp.prettier-vscode"
+vscode "golang.go"
+vscode "ms-vscode.sublime-keybindings"
+vscode "svelte.svelte-vscode"
+vscode "tamasfe.even-better-toml"

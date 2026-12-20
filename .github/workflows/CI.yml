@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  check:
+    name: Check
+    # macOS, so the tests write real preferences and zsh parses the real config.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - run: brew install bun
+      - run: pnpm install --frozen-lockfile
+      - run: bun run check
+      - run: /bin/bash -n Bootstrap.sh
+      - run: zsh -n home/.zshrc
+      - name: Apply files and settings twice, and expect no drift
+        run: |
+          rm -f ~/.gitconfig
+          bun run mac apply files settings --force
+          bun run mac status files settings

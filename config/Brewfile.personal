@@ -1,0 +1,6 @@
+# Added on Macs whose profile is "personal" (`mac profile personal`).
+brew "flyctl" # Fly.io CLI
+
+cask "discord"
+cask "dropbox"
+cask "google-drive"

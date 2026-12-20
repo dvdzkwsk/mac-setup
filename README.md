@@ -1,0 +1,49 @@
+# mac-setup
+
+Keeps my Macs consistent. The repo says how a Mac should be set up, `mac status` shows where this one differs, and `mac apply` fixes it.
+
+## Set up a Mac
+
+```sh
+git clone https://github.com/dvdzkwsk/mac-setup.git ~/Projects/mac-setup
+cd ~/Projects/mac-setup
+./Bootstrap.sh personal   # or: work
+```
+
+This installs Homebrew and Bun if they're missing, then applies everything. On a Mac that's already in use, files that differ from the repo are listed and left alone. For each one, either keep this Mac's version with `mac add <file>`, or take the repo's with `mac apply files --force`, which makes a backup first.
+
+Then do the parts that can't be scripted:
+
+- Sign in to 1Password, Dropbox, Google Drive, and Raycast.
+- Run `gh auth login`, choose SSH, and let it create a key. `.gitconfig` sends GitHub traffic over SSH.
+- Install Gmail, Google Calendar, Google Keep, and Google Tasks as Chrome apps (⋮ → Cast, save, and share → Install page as app), then add `~/Applications/Chrome Apps.localized` to Raycast's application folders.
+- Link Claude skills from the `robots` repo with `bun run link-skills`.
+
+## Day to day
+
+| Command | What it does |
+| --- | --- |
+| `mac status` | Shows what differs from the repo, what's installed but not listed, and what isn't committed. Changes nothing. |
+| `mac apply` | Fixes what differs. Add an area (`packages`, `files`, `settings`, or `hosts`) to limit it. |
+| `mac sync` | Pulls the repo, then applies it. Run this on the other Mac after pushing a change. |
+| `mac add <file>` | Moves a config file into the repo and links it back. |
+| `mac find-setting` | Shows which key changes when you flip a switch in System Settings. |
+| `mac profile <name>` | Chooses which extra Brewfile this Mac uses. |
+
+## Where things live
+
+| To change | Edit |
+| --- | --- |
+| Config files | `home/`, which mirrors `~`. Every file is symlinked, so an edit on either side is the same edit, and shows up in `git diff`. |
+| Apps, command-line tools, and VS Code extensions | `config/Brewfile` for every Mac, or `config/Brewfile.<profile>` for some of them |
+| macOS preferences | `config/Settings.ts` |
+| Blocked sites | `config/BlockedSites.ts` |
+
+Anything specific to one Mac stays out of the repo, in `~/.zshrc_local` and `~/.gitconfig_local`. Both load last, so they win.
+
+## Good to know
+
+- `mac` never uninstalls packages. `mac status` lists the extras, so you can add them to a Brewfile or remove them.
+- Removing a setting from `config/Settings.ts` stops managing it, but doesn't restore the macOS default.
+- `mac apply` doesn't upgrade packages that are already installed. Use `brew upgrade` for that.
+- Backups go in `~/.local/state/mac-setup/backups`.
