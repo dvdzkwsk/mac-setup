@@ -41,6 +41,7 @@ Then do the parts that can't be scripted:
 | Apps, command-line tools, and VS Code extensions | `config/Brewfile` for every Mac, or `config/Brewfile.<profile>` for some of them |
 | macOS preferences | `config/Settings.ts` |
 | Blocked sites | `config/BlockedSites.ts` |
+| iTerm preferences | iTerm itself. Then save them to `config/iterm2/` from Settings → General → Settings. |
 
 Anything specific to one Mac stays out of the repo, in `~/.zshrc_local` and `~/.gitconfig_local`. Both load last, so they win.
 

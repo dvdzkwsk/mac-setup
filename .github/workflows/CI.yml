@@ -20,6 +20,7 @@ jobs:
       - run: zsh -n home/.zshrc
       - name: Apply files and settings twice, and expect no drift
         run: |
+          brew install --cask ghostty # the default terminal setting needs it
           rm -f ~/.gitconfig
           bun run mac apply files settings --force
           bun run mac status files settings

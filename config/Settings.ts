@@ -210,4 +210,21 @@ export const SETTINGS: DefaultsSetting[] = [
     value: false,
     restart: "SystemUIServer",
   },
+
+  // ── iTerm ───────────────────────────────────────────────────────────────
+  // iTerm reads its own preferences from this folder, so they aren't in home/.
+  {
+    description: "Load iTerm preferences from this repo",
+    domain: "com.googlecode.iterm2",
+    key: "LoadPrefsFromCustomFolder",
+    type: "bool",
+    value: true,
+  },
+  {
+    description: "Set the folder iTerm preferences are loaded from",
+    domain: "com.googlecode.iterm2",
+    key: "PrefsCustomFolder",
+    type: "string",
+    value: "~/Projects/mac-setup/config/iterm2",
+  },
 ];

@@ -22,6 +22,7 @@ export function inspectSettings(settings: DefaultsSetting[]): Item[] {
     ...settings.map(inspectDefault),
     inspectScreenshotsFolder(),
     inspectLibraryFolder(),
+    inspectDefaultTerminal(),
     inspectCapsLock(),
   ];
 }
@@ -72,6 +73,50 @@ function inspectLibraryFolder(): Item {
     ok: !read("stat", "-f", "%Sf", path)?.includes("hidden"),
     detail: "hidden",
     fix: () => run("chflags", "nohidden", path),
+  };
+}
+
+const GHOSTTY = "com.mitchellh.ghostty";
+
+/**
+ * Chooses what opens programs from Finder and other apps. There is no `defaults`
+ * key for it, but the scripting runtime that ships with macOS can change it.
+ * `.command` files stay with Terminal: macOS ignores requests to change those.
+ */
+function inspectDefaultTerminal(): Item {
+  const script = (code: string) => [
+    "-l",
+    "JavaScript",
+    "-e",
+    `ObjC.import("CoreServices");
+    const type = $("public.unix-executable");
+    const anyRole = 0xffffffff;
+    ${code}`,
+  ];
+  const readCurrent = () =>
+    read(
+      "osascript",
+      ...script(`const app = $.LSCopyDefaultRoleHandlerForContentType(type, anyRole);
+        app ? ObjC.unwrap(ObjC.castRefToObject(app)) : "none";`),
+    );
+  const isGhostty = (app: string | null) => app?.toLowerCase() === GHOSTTY;
+
+  const current = readCurrent();
+  return {
+    label: "Use Ghostty as the default terminal",
+    ok: isGhostty(current),
+    detail: `${current ?? "(unknown)"} → ${GHOSTTY}`,
+    fix: () => {
+      run(
+        "osascript",
+        ...script(
+          `$.LSSetDefaultRoleHandlerForContentType(type, anyRole, $("${GHOSTTY}")); "";`,
+        ),
+      );
+      // macOS can report success without changing anything.
+      if (!isGhostty(readCurrent()))
+        throw new Error("macOS didn't change it; is Ghostty installed?");
+    },
   };
 }
 

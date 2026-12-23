@@ -17,6 +17,7 @@ brew "ripgrep" # better `grep`
 brew "fd" # better `find`
 brew "bat" # better `cat`/`less`
 brew "tree" # print nice file trees
+brew "wget"
 brew "jq" # json explorer
 brew "gron" # json flattener
 
@@ -31,6 +32,7 @@ brew "tig" # terminal git browser
 # Development
 brew "bun" # runs this repo
 brew "n" # node version manager
+brew "pnpm"
 brew "neovim"
 brew "mkcert" # local HTTPS certs
 brew "htop" # better `top`
@@ -44,11 +46,16 @@ cask "docker-desktop"
 cask "flux-app"
 cask "ghostty"
 cask "google-chrome"
+cask "obsidian"
 cask "raycast"
 cask "slack"
 cask "tableplus"
 cask "visual-studio-code"
 cask "zed"
+
+# Fonts
+cask "font-hack-nerd-font"
+cask "font-source-code-pro"
 
 # VS Code extensions
 vscode "anthropic.claude-code"

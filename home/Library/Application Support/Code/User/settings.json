@@ -23,6 +23,7 @@
   "go.vetOnSave": "off",
   "javascript.updateImportsOnFileMove.enabled": "never",
   "security.workspace.trust.untrustedFiles": "open",
+  "terminal.external.osxExec": "Ghostty.app",
   "typescript.preferences.importModuleSpecifier": "shortest",
   "typescript.updateImportsOnFileMove.enabled": "always",
   "window.restoreWindows": "none",
