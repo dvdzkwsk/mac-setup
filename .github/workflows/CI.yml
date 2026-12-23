@@ -16,7 +16,7 @@ jobs:
       - run: brew install bun
       - run: pnpm install --frozen-lockfile
       - run: bun run check
-      - run: /bin/bash -n Bootstrap.sh
+      - run: /bin/bash -n Setup.sh
       - run: zsh -n home/.zshrc
       - name: Apply files and settings twice, and expect no drift
         run: |

@@ -24,7 +24,7 @@ export function inspectPackages(
   profile: string | null,
 ): Item[] {
   if (read("brew", "--version") === null)
-    return [{ label: "Homebrew", ok: false, detail: "run ./Bootstrap.sh" }];
+    return [{ label: "Homebrew", ok: false, detail: "run ./Setup.sh" }];
 
   const brewfile = combineBrewfiles(config, profile);
   const check = spawnSync(
@@ -32,11 +32,14 @@ export function inspectPackages(
     ["bundle", "check", "--verbose", "--no-upgrade", `--file=${brewfile}`],
     { encoding: "utf8" },
   );
+  const detail = summarizeCheck(`${check.stdout}\n${check.stderr}`);
   return [
     {
       label: "Homebrew packages",
       ok: check.status === 0,
-      detail: summarizeCheck(`${check.stdout}\n${check.stderr}`),
+      detail,
+      // Some apps need it to install. Command-line tools never do.
+      password: /^Cask /m.test(detail) ? "may" : undefined,
       fix: () =>
         run("brew", "bundle", "install", "--no-upgrade", `--file=${brewfile}`),
     },

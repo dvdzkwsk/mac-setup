@@ -4,18 +4,21 @@ Keeps my Macs consistent. The repo says how a Mac should be set up, `mac status`
 
 ## Set up a Mac
 
+Paste this into Terminal. Nothing needs to be installed first:
+
 ```sh
-git clone https://github.com/dvdzkwsk/mac-setup.git ~/Projects/mac-setup
-cd ~/Projects/mac-setup
-./Bootstrap.sh personal   # or: work
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/dvdzkwsk/mac-setup/master/Setup.sh)" -- personal   # or: work
 ```
 
-This installs Homebrew and Bun if they're missing, then applies everything. On a Mac that's already in use, files that differ from the repo are listed and left alone. For each one, either keep this Mac's version with `mac add <file>`, or take the repo's with `mac apply files --force`, which makes a backup first.
+It installs Homebrew, signs in to GitHub, clones this repo to `~/Projects/mac-setup`, then applies everything. It asks for your password and the GitHub sign-in near the start, and the rest runs unattended.
+
+It's safe to run again at any time: it updates the clone and only changes what differs. If something fails, it carries on, lists what's left, and picks that up on the next run. From inside a clone, `./Setup.sh` does the same without updating it. The download only works while this repo is public.
+
+On a Mac that's already in use, files that differ from the repo are listed and left alone. For each one, either keep this Mac's version with `mac add <file>`, or take the repo's with `mac apply files --force`, which makes a backup first.
 
 Then do the parts that can't be scripted:
 
 - Sign in to 1Password, Dropbox, Google Drive, and Raycast.
-- Run `gh auth login`, choose SSH, and let it create a key. `.gitconfig` sends GitHub traffic over SSH.
 - Install Gmail, Google Calendar, Google Keep, and Google Tasks as Chrome apps (⋮ → Cast, save, and share → Install page as app), then add `~/Applications/Chrome Apps.localized` to Raycast's application folders.
 - Link Claude skills from the `robots` repo with `bun run link-skills`.
 

@@ -16,6 +16,7 @@ export function inspectHosts(sites: string[]): Item[] {
       label: `Block ${sites.length} sites`,
       ok: current === wanted,
       detail: `${HOSTS} is out of date (needs your password)`,
+      password: "must",
       fix: () => {
         const file = join(mkdtempSync(join(tmpdir(), "mac-")), "hosts");
         writeFileSync(file, wanted);

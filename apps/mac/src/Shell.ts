@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -25,6 +25,25 @@ export function run(command: string, ...args: string[]): void {
   if (error) throw new Error(`${command}: ${error.message}`);
   if (status !== 0)
     throw new Error(`\`${[command, ...args].join(" ")}\` exited ${status}`);
+}
+
+/**
+ * Asks for the sudo password once and keeps it fresh until this process ends, so
+ * a long install doesn't stop halfway to ask again. Returns false if there's no
+ * way to ask.
+ */
+export function unlockSudo(): boolean {
+  if (read("sudo", "-n", "true") === null) {
+    if (!process.stdin.isTTY) return false;
+    console.log("Some of these changes need your password.");
+    const { status } = spawnSync("sudo", ["-v"], { stdio: "inherit" });
+    if (status !== 0) return false;
+  }
+  const loop = `while kill -0 ${process.pid}; do sudo -n true; sleep 60; done`;
+  const child = spawn("/bin/sh", ["-c", loop], { stdio: "ignore" });
+  child.unref();
+  process.on("exit", () => child.kill());
+  return true;
 }
 
 /** Replaces a leading ~ with the home folder. */
