@@ -7,3 +7,7 @@ When asked to update a setup/install/configuration script, make the change to th
 ## Writing style
 
 Use the Oxford comma in all writing: replies, docs, code comments, commit messages, and UI copy. In a list of three or more, put a comma before the final "and" or "or" ("rinks, teams, and players", not "rinks, teams and players").
+
+## JavaScript tooling
+
+Always use pnpm to install and manage dependencies (`pnpm install`, `pnpm add`), and bun to run scripts (`bun run build`, `bun script.ts`). Do not use npm, npx, or yarn, and do not use `bun install`.
