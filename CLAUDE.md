@@ -8,4 +8,5 @@ Keeps David's Macs consistent. `README.md` explains how it works.
 - Never commit credentials or anything specific to one Mac. Those go in `~/.zshrc_local` and `~/.gitconfig_local`.
 - `tools/` has no runtime dependencies, because it has to run on a new Mac before `bun install`.
 - `Setup.sh` is the only file outside `tools/` that knows where the tool lives. `mac sync` runs it after pulling, so moving the tool doesn't break other Macs.
+- Install dependencies with `bun install` here, not pnpm. This is a deliberate exception to the global rule, so the repo needs only one tool.
 - Run `bun run check` before finishing.
