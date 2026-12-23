@@ -65,5 +65,6 @@ describe.if(process.platform === "darwin")("on a real Mac", () => {
       );
     }
     read("defaults", "delete", BASE.domain);
-  });
+    // `defaults read` prints every preference, which is slow on a Mac in use.
+  }, 30_000);
 });
