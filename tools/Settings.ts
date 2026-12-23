@@ -82,50 +82,85 @@ export function showFolder(folder: string): CustomSetting {
   });
 }
 
+/** What macOS opens in a terminal: programs, and `.command` scripts. */
+const TERMINAL_TYPES = [
+  "public.unix-executable",
+  "com.apple.terminal.shell-script",
+];
+
+/** Arguments for `osascript` to run code with `type` and `app` as strings. */
+function launchServices(code: string, ...args: string[]): string[] {
+  return [
+    "-l",
+    "JavaScript",
+    "-e",
+    `ObjC.import("CoreServices");
+    const ANY_ROLE = 0xffffffff;
+    function run([type, app]) { ${code} }`,
+    ...args,
+  ];
+}
+
+/** The bundle ID of the app that opens a type of file. */
+export function readDefaultApp(type: string): string | null {
+  return read(
+    "osascript",
+    ...launchServices(
+      `const found = $.LSCopyDefaultRoleHandlerForContentType($(type), ANY_ROLE);
+      return found ? ObjC.unwrap(ObjC.castRefToObject(found)) : "none";`,
+      type,
+    ),
+  );
+}
+
 /**
- * Chooses what opens programs from Finder and other apps. There is no `defaults`
- * key for it, but the scripting runtime that ships with macOS can change it.
- * `.command` files stay with Terminal: macOS ignores requests to change those.
+ * Chooses what opens programs and scripts from Finder and other apps. There is
+ * no `defaults` key for it, but the scripting runtime that ships with macOS can
+ * ask for the change. macOS then shows a dialog that only a person can answer,
+ * so this is left for later when there's no terminal.
  */
 export function defaultTerminal(app: {
   name: string;
   bundleId: string;
 }): CustomSetting {
-  const script = (code: string) => [
-    "-l",
-    "JavaScript",
-    "-e",
-    `ObjC.import("CoreServices");
-    const type = $("public.unix-executable");
-    const anyRole = 0xffffffff;
-    ${code}`,
-  ];
-  const readCurrent = () =>
-    read(
+  const isWanted = (type: string) =>
+    readDefaultApp(type)?.toLowerCase() === app.bundleId.toLowerCase();
+
+  const ask = (type: string) => {
+    run(
       "osascript",
-      ...script(`const app = $.LSCopyDefaultRoleHandlerForContentType(type, anyRole);
-        app ? ObjC.unwrap(ObjC.castRefToObject(app)) : "none";`),
+      ...launchServices(
+        `$.LSSetDefaultRoleHandlerForContentType($(type), ANY_ROLE, $(app));
+        return "";`,
+        type,
+        app.bundleId,
+      ),
     );
-  const isWanted = (current: string | null) =>
-    current?.toLowerCase() === app.bundleId.toLowerCase();
+    // The request returns before the dialog is answered.
+    for (let second = 0; second < 60; second++) {
+      if (isWanted(type)) return;
+      Bun.sleepSync(1000);
+    }
+    throw new Error(`not confirmed; choose “Use ${app.name}” in the dialog`);
+  };
 
   return () => {
-    const current = readCurrent();
+    const different = TERMINAL_TYPES.filter((type) => !isWanted(type));
     return {
       label: `Use ${app.name} as the default terminal`,
-      ok: isWanted(current),
-      detail: `${current ?? "(unknown)"} → ${app.bundleId}`,
-      fix: () => {
-        run(
-          "osascript",
-          ...script(
-            `$.LSSetDefaultRoleHandlerForContentType(type, anyRole, $("${app.bundleId}")); "";`,
-          ),
-        );
-        // macOS can report success without changing anything.
-        if (!isWanted(readCurrent()))
-          throw new Error(`macOS didn't change it; is ${app.name} installed?`);
-      },
+      ok: different.length === 0,
+      detail: `run \`mac apply settings\` in a terminal, then choose “Use ${app.name}” in each dialog (${different.length} left)`,
+      fix: process.stdin.isTTY
+        ? () => {
+            // A newly installed app may be unknown until macOS next looks for it.
+            read(
+              "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+              "-f",
+              `/Applications/${app.name}.app`,
+            );
+            different.forEach(ask);
+          }
+        : undefined,
     };
   };
 }

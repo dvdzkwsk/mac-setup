@@ -6,6 +6,7 @@ import {
   inspectDefault,
   matches,
   parseDockApps,
+  readDefaultApp,
   type DefaultsSetting,
 } from "./Settings.ts";
 import { read } from "./Shell.ts";
@@ -66,6 +67,12 @@ test("reads app paths from the Dock's preferences", () => {
 });
 
 describe.if(process.platform === "darwin")("on a real Mac", () => {
+  test("reads which app opens programs", () => {
+    expect(readDefaultApp("public.unix-executable")).toMatch(
+      /^[\w-]+(\.[\w-]+)+$/,
+    );
+  });
+
   test("a setting reads back as ok once it's written", () => {
     for (const setting of EXAMPLES) {
       read("defaults", "delete", setting.domain);

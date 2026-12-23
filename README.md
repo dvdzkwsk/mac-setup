@@ -20,6 +20,7 @@ Then do the parts that can't be scripted:
 
 - Sign in to 1Password, Dropbox, Google Drive, and Raycast.
 - Install Gmail, Google Calendar, Google Keep, and Google Tasks as Chrome apps (⋮ → Cast, save, and share → Install page as app), then add `~/Applications/Chrome Apps.localized` to Raycast's application folders. Run `mac apply settings` to put Google Tasks in the Dock.
+- Choose “Use Ghostty” when macOS asks what should open Unix executables and `.command` files. It asks during setup, and `mac apply settings` asks again.
 - Add Japanese: System Settings → Keyboard → Text Input → Edit → + → Japanese → Romaji.
 - Link Claude skills from the `robots` repo with `bun run link-skills`.
 
