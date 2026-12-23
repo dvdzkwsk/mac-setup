@@ -10,6 +10,11 @@ export interface Item {
   detail?: string;
   /** Absent when the item needs a decision or a step only a person can take. */
   fix?: () => void;
+  /**
+   * Whether `fix` uses sudo. "must" is skipped without a password, and "may" is
+   * tried anyway.
+   */
+  password?: "may" | "must";
   /** Process to restart once the area is done. */
   restart?: string;
 }

@@ -20,7 +20,7 @@ import {
   listProfiles,
 } from "./Packages.ts";
 import { diffDefaults, inspectSettings } from "./Settings.ts";
-import { read, run } from "./Shell.ts";
+import { read, run, unlockSudo } from "./Shell.ts";
 
 const HELP = `Keeps this Mac in line with the repo.
 
@@ -76,18 +76,7 @@ function inspectCommand(): Item {
 }
 
 function status(areas: Area[]): boolean {
-  let clean = true;
-  for (const area of areas) {
-    const items = inspect(area, false);
-    const different = items.filter((item) => !item.ok);
-    if (different.length > 0) clean = false;
-    console.log(
-      different.length > 0
-        ? `✗ ${area}: ${different.length} of ${items.length} differ`
-        : `✓ ${area}`,
-    );
-    for (const item of different) printItem("•", item);
-  }
+  const clean = printDifferences(areas);
 
   if (areas.includes("packages") && read("brew", "--version") !== null) {
     const extra = findExtraPackages(CONFIG, readProfile());
@@ -108,15 +97,43 @@ function status(areas: Area[]): boolean {
   return clean;
 }
 
-function apply(areas: Area[], force: boolean): boolean {
+function printDifferences(areas: Area[]): boolean {
   let clean = true;
   for (const area of areas) {
+    const items = inspect(area, false);
+    const different = items.filter((item) => !item.ok);
+    if (different.length > 0) clean = false;
+    console.log(
+      different.length > 0
+        ? `✗ ${area}: ${different.length} of ${items.length} differ`
+        : `✓ ${area}`,
+    );
+    for (const item of different) printItem("•", item);
+  }
+  return clean;
+}
+
+function apply(areas: Area[], force: boolean): boolean {
+  if (areas.includes("packages")) askProfile();
+
+  // Look at everything before changing anything, so that every question comes at
+  // the start and the rest can run unattended.
+  const plan = areas.map((area) => ({
+    area,
+    different: inspect(area, force).filter((item) => !item.ok),
+  }));
+  const needsPassword = plan.some(({ different }) =>
+    different.some((item) => item.password),
+  );
+  const unlocked = needsPassword && unlockSudo();
+
+  let clean = true;
+  for (const { area, different } of plan) {
     console.log(`\n${area}`);
     const restart = new Set<string>();
     let fixed = 0;
-    const different = inspect(area, force).filter((item) => !item.ok);
     for (const item of different) {
-      if (!item.fix) {
+      if (!item.fix || (item.password === "must" && !unlocked)) {
         printItem("✗", item);
         clean = false;
         continue;
@@ -141,7 +158,23 @@ function apply(areas: Area[], force: boolean): boolean {
       console.log("  Log out and back in for keyboard and scrolling changes.");
     if (different.length === 0) console.log("  ✓ nothing to do");
   }
+  if (!clean) {
+    console.log("\nNot finished. This still differs:");
+    printDifferences(areas);
+  }
   return clean;
+}
+
+/** Without a profile its extra packages would be skipped, so ask the first time. */
+function askProfile(): void {
+  if (readProfile()) return;
+  if (!process.stdin.isTTY) {
+    console.log(`No profile set. Run: mac profile <${profileNames()}>`);
+    return;
+  }
+  const name = prompt(`Which profile is this Mac (${profileNames()})?`);
+  if (!name) throw new Error("no profile chosen");
+  profile(name.trim());
 }
 
 function sync(): boolean {
