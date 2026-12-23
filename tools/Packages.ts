@@ -11,11 +11,11 @@ import { join } from "node:path";
 import type { Item } from "./Item.ts";
 import { read, run } from "./Shell.ts";
 
-/** Profiles that have a Brewfile, such as "personal" for Brewfile.personal. */
+/** The folders in config/profiles, such as "personal". */
 export function listProfiles(config: string): string[] {
-  return readdirSync(config)
-    .filter((name) => name.startsWith("Brewfile."))
-    .map((name) => name.slice("Brewfile.".length))
+  return readdirSync(join(config, "profiles"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
     .sort();
 }
 
@@ -87,7 +87,7 @@ export function summarizeCheck(output: string): string {
 
 function combineBrewfiles(config: string, profile: string | null): string {
   const parts = [join(config, "Brewfile")];
-  if (profile) parts.push(join(config, `Brewfile.${profile}`));
+  if (profile) parts.push(join(config, "profiles", profile, "Brewfile"));
   const file = join(mkdtempSync(join(tmpdir(), "mac-")), "Brewfile");
   writeFileSync(
     file,

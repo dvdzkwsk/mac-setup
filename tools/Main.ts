@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { BLOCKED_SITES } from "../../../config/BlockedSites.ts";
-import { SETTINGS } from "../../../config/Settings.ts";
+import { BLOCKED_SITES } from "../config/BlockedSites.ts";
+import { SETTINGS } from "../config/Settings.ts";
 import {
   addFile,
   inspectFiles,
@@ -29,13 +29,15 @@ const HELP = `Keeps this Mac in line with the repo.
                                  differ from the repo, after backing them up.
   mac sync                       Pull the repo, then apply.
   mac add <file...>              Move files into the repo and link them back.
-  mac profile [name]             Show or set which extra Brewfile to use.
+  mac profile [name]             Show or set which profile this Mac uses.
   mac find-setting               Find the key behind a System Settings switch.
 
 Areas: packages, files, settings, hosts (default: all)`;
 
-const REPO = resolve(import.meta.dirname, "../../..");
+const REPO = resolve(import.meta.dirname, "..");
 const CONFIG = join(REPO, "config");
+/** Accept GitHub's SSH key on the first connection instead of stopping to ask. */
+const TRUST_GITHUB = "core.sshCommand=ssh -o StrictHostKeyChecking=accept-new";
 const PROFILE_FILE = join(homedir(), ".config/mac-setup/profile");
 const FILES: FilesOptions = {
   source: join(REPO, "home"),
@@ -180,9 +182,9 @@ function askProfile(): void {
 function sync(): boolean {
   // Fast-forward only: a conflict would leave markers in files that apps read
   // through their links.
-  run("git", "-C", REPO, "pull", "--ff-only");
-  // Start again, because the pull may have changed this code.
-  run(process.execPath, import.meta.filename, "apply");
+  run("git", "-C", REPO, "-c", TRUST_GITHUB, "pull", "--ff-only");
+  // Not apply(), because the pull may have changed or moved this code.
+  run(join(REPO, "Setup.sh"));
   return true;
 }
 
@@ -192,7 +194,7 @@ function profile(name?: string): boolean {
     return true;
   }
   if (!listProfiles(CONFIG).includes(name))
-    throw new Error(`no config/Brewfile.${name}; choose ${profileNames()}`);
+    throw new Error(`no config/profiles/${name}; choose ${profileNames()}`);
   mkdirSync(dirname(PROFILE_FILE), { recursive: true });
   writeFileSync(PROFILE_FILE, `${name}\n`);
   return true;
@@ -217,7 +219,7 @@ function readProfile(): string | null {
   const name = readFileSync(PROFILE_FILE, "utf8").trim();
   if (!listProfiles(CONFIG).includes(name))
     throw new Error(
-      `${PROFILE_FILE} says "${name}", but there is no config/Brewfile.${name}`,
+      `${PROFILE_FILE} says "${name}", but there is no config/profiles/${name}`,
     );
   return name;
 }

@@ -1,5 +1,17 @@
 import { expect, test } from "bun:test";
-import { missingFrom, summarizeCheck } from "./Packages.ts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { listProfiles, missingFrom, summarizeCheck } from "./Packages.ts";
+
+test("every profile has a Brewfile", () => {
+  const config = join(import.meta.dirname, "../config");
+  const profiles = listProfiles(config);
+  expect(profiles).toEqual(["personal", "work"]);
+  for (const profile of profiles)
+    expect(existsSync(join(config, "profiles", profile, "Brewfile"))).toBe(
+      true,
+    );
+});
 
 test("finds extras, treating tapped and short names as the same", () => {
   expect(missingFrom(["jq", "user/tap/tool"], ["jq", "tool", "wget"])).toEqual([

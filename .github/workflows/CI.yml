@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -12,15 +16,30 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
       - run: brew install bun
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - run: bun run check
       - run: /bin/bash -n Setup.sh
       - run: zsh -n home/.zshrc
-      - name: Apply files and settings twice, and expect no drift
+
+  setup:
+    name: Set up a blank Mac
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Remove what a new Mac wouldn't have
         run: |
-          brew install --cask ghostty # the default terminal setting needs it
-          rm -f ~/.gitconfig
-          bun run mac apply files settings --force
-          bun run mac status files settings
+          NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/uninstall.sh)" -- --force || true
+          test ! -x /opt/homebrew/bin/brew
+          rm -f ~/.gitconfig ~/.gitignore ~/.zshrc
+          mkdir -p ~/Projects
+          cp -R "$GITHUB_WORKSPACE" ~/Projects/mac-setup
+      - name: Set up, the way the README says to
+        run: /bin/bash -c "$(cat Setup.sh)" -- personal
+      - name: Run it again, and expect nothing to do
+        run: |
+          ~/Projects/mac-setup/Setup.sh | tee second.log
+          test "$(grep -c 'nothing to do' second.log)" -eq 4
+      - name: Open a shell with the new config
+        run: zsh -lic 'command -v mac bun starship fzf'

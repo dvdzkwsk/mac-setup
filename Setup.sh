@@ -5,7 +5,7 @@
 # Safe to re-run. Works with the bash 3.2 that macOS ships.
 set -euo pipefail
 
-SLUG=dvdzkwsk/mac-setup
+URL=https://github.com/dvdzkwsk/mac-setup.git
 CLONE="$HOME/Projects/mac-setup"
 
 load_brew() {
@@ -31,6 +31,18 @@ install_brew() {
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 }
 
+update_clone() {
+  if [ -e "$CLONE/.git" ]; then
+    git -C "$CLONE" pull --ff-only ||
+      echo "Couldn't update $CLONE, so using it as it is." >&2
+  elif [ -e "$CLONE" ]; then
+    echo "$CLONE exists, but isn't a git repo. Move it, then try again." >&2
+    return 1
+  else
+    git clone "$URL" "$CLONE"
+  fi
+}
+
 # The linked .gitconfig sends GitHub traffic over SSH, so `mac sync` needs a key.
 # Signing in creates one and uploads it.
 sign_in() {
@@ -41,46 +53,29 @@ sign_in() {
   echo "Not signed in to GitHub. Run this later: gh auth login" >&2
 }
 
-update_clone() {
-  if [ -e "$CLONE/.git" ]; then
-    git -C "$CLONE" pull --ff-only ||
-      echo "Couldn't update $CLONE, so using it as it is." >&2
-  elif [ -e "$CLONE" ]; then
-    echo "$CLONE exists, but isn't a git repo. Move it, then try again." >&2
-    return 1
-  elif gh auth status --hostname github.com >/dev/null 2>&1; then
-    # Trust GitHub's SSH key the first time instead of stopping to ask.
-    GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
-      gh repo clone "$SLUG" "$CLONE"
-  else
-    git clone "https://github.com/$SLUG.git" "$CLONE"
-  fi
-}
-
 # Everything is in a function so that bash reads the whole script before it runs
 # any of it, even if the download is cut short or the pull changes this file.
 main() {
-  local repo
   if ! load_brew; then
     install_brew
     load_brew
   fi
+
+  # Empty when this was downloaded rather than run from a clone. Hand over to the
+  # clone's own copy, which always matches the rest of the repo.
+  if [ -z "${BASH_SOURCE[0]:-}" ]; then
+    update_clone
+    exec "$CLONE/Setup.sh" "$@"
+  fi
+  cd "$(dirname "${BASH_SOURCE[0]}")"
+
   command -v gh >/dev/null || brew install gh
   command -v bun >/dev/null || brew install bun
   sign_in
-
-  # Empty when this was downloaded rather than run from a clone.
-  if [ -n "${BASH_SOURCE[0]:-}" ]; then
-    repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  else
-    update_clone
-    repo="$CLONE"
-  fi
-
   if [ $# -gt 0 ]; then
-    bun "$repo/apps/mac/src/Main.ts" profile "$1"
+    bun tools/Main.ts profile "$1"
   fi
-  bun "$repo/apps/mac/src/Main.ts" apply
+  bun tools/Main.ts apply
 }
 
 main "$@"

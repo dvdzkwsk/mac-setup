@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["apps/*/src", "config"]
+  "include": ["tools", "config"]
 }

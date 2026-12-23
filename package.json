@@ -2,9 +2,8 @@
   "name": "mac-setup",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.11.2",
   "scripts": {
-    "mac": "bun apps/mac/src/Main.ts",
+    "mac": "bun tools/Main.ts",
     "lint": "eslint .",
     "format": "eslint . --fix",
     "typecheck": "tsc --noEmit",

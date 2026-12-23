@@ -1,13 +1,26 @@
-import type { DefaultsSetting } from "../apps/mac/src/Settings.ts";
+import {
+  createFolder,
+  defaultTerminal,
+  disableShortcuts,
+  dockApps,
+  remapKeys,
+  showFolder,
+  type Setting,
+} from "../tools/Settings.ts";
 
 /**
- * macOS preferences, written with `defaults write`.
+ * macOS preferences. Most are written with `defaults write`; the function calls
+ * cover what it can't change.
  *
  * To find the domain and key behind a switch in System Settings, run
  * `mac find-setting` and flip it.
  */
-export const SETTINGS: DefaultsSetting[] = [
+export const SETTINGS: Setting[] = [
   // ── Keyboard and text ───────────────────────────────────────────────────
+  remapKeys([{ from: "Caps Lock", to: "Escape" }]),
+  // Raycast and CleanShot use these keys instead.
+  disableShortcuts("the Spotlight shortcuts", [64, 65]),
+  disableShortcuts("the screenshot shortcuts", [28, 29, 30, 31, 184]),
   {
     description: "Repeat a held key instead of showing accented characters",
     domain: "NSGlobalDomain",
@@ -57,6 +70,13 @@ export const SETTINGS: DefaultsSetting[] = [
     type: "bool",
     value: false,
   },
+  {
+    description: "Disable inline text predictions",
+    domain: "NSGlobalDomain",
+    key: "NSAutomaticInlinePredictionEnabled",
+    type: "bool",
+    value: false,
+  },
 
   // ── General ─────────────────────────────────────────────────────────────
   {
@@ -101,8 +121,17 @@ export const SETTINGS: DefaultsSetting[] = [
     type: "bool",
     value: false,
   },
+  {
+    description: "Show the date in the menu bar only when there's room",
+    domain: "com.apple.menuextra.clock",
+    key: "ShowDate",
+    type: "int",
+    value: 0,
+    restart: "ControlCenter",
+  },
 
   // ── Finder ──────────────────────────────────────────────────────────────
+  showFolder("~/Library"),
   {
     description: "Show hidden files",
     domain: "com.apple.finder",
@@ -159,7 +188,31 @@ export const SETTINGS: DefaultsSetting[] = [
     value: true,
   },
 
-  // ── Dock and Mission Control ────────────────────────────────────────────
+  // ── Dock, windows, and Mission Control ──────────────────────────────────
+  dockApps([
+    "/System/Applications/Messages.app",
+    "/Applications/Google Chrome.app",
+    "/Applications/Obsidian.app",
+    "/Applications/Ghostty.app",
+    // Installed by hand; see the README.
+    "~/Applications/Chrome Apps.localized/Google Tasks.app",
+  ]),
+  {
+    description: "Set the Dock icon size",
+    domain: "com.apple.dock",
+    key: "tilesize",
+    type: "float",
+    value: 68,
+    restart: "Dock",
+  },
+  {
+    description: "Tile windows without margins",
+    domain: "com.apple.WindowManager",
+    key: "EnableTiledWindowMargins",
+    type: "bool",
+    value: false,
+    restart: "WindowManager",
+  },
   {
     description: "Hide the Dock automatically",
     domain: "com.apple.dock",
@@ -194,6 +247,8 @@ export const SETTINGS: DefaultsSetting[] = [
   },
 
   // ── Screenshots ─────────────────────────────────────────────────────────
+  // macOS falls back to the Desktop if this folder doesn't exist.
+  createFolder("~/Screenshots"),
   {
     description: "Save screenshots to ~/Screenshots",
     domain: "com.apple.screencapture",
@@ -211,7 +266,8 @@ export const SETTINGS: DefaultsSetting[] = [
     restart: "SystemUIServer",
   },
 
-  // ── iTerm ───────────────────────────────────────────────────────────────
+  // ── Terminals ───────────────────────────────────────────────────────────────
+  defaultTerminal({ name: "Ghostty", bundleId: "com.mitchellh.ghostty" }),
   // iTerm reads its own preferences from this folder, so they aren't in home/.
   {
     description: "Load iTerm preferences from this repo",

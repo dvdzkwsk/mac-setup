@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
-import { SETTINGS } from "../../../config/Settings.ts";
+import { SETTINGS } from "../config/Settings.ts";
 import {
   diffDefaults,
   inspectDefault,
   matches,
+  parseDockApps,
   type DefaultsSetting,
 } from "./Settings.ts";
 import { read } from "./Shell.ts";
@@ -27,7 +28,9 @@ test("compares values with what `defaults read` prints", () => {
 });
 
 test("sets each key only once", () => {
-  const keys = SETTINGS.map(({ domain, key }) => `${domain} ${key}`);
+  const keys = SETTINGS.filter((setting) => typeof setting !== "function").map(
+    ({ domain, key }) => `${domain} ${key}`,
+  );
   expect(new Set(keys).size).toBe(keys.length);
 });
 
@@ -49,6 +52,17 @@ test("reports which keys changed between two snapshots", () => {
   expect(diffDefaults(snapshot(1, "a"), snapshot(1, "b"))).toEqual([
     "NSGlobalDomain NSColor: { red = a; }; → { red = b; };",
   ]);
+});
+
+test("reads app paths from the Dock's preferences", () => {
+  const entry = (url: string) =>
+    `<key>_CFURLString</key>\n\t<string>${url}</string>`;
+  expect(
+    parseDockApps(
+      entry("file:///Applications/Google%20Chrome.app/") +
+        entry("file:///Applications/A&amp;B.app/"),
+    ),
+  ).toEqual(["/Applications/Google Chrome.app", "/Applications/A&B.app"]);
 });
 
 describe.if(process.platform === "darwin")("on a real Mac", () => {

@@ -1,6 +1,10 @@
 # Added on Macs whose profile is "personal" (`mac profile personal`).
 brew "flyctl" # Fly.io CLI
 
+cask "anki"
 cask "discord"
 cask "dropbox"
 cask "google-drive"
+cask "protonvpn"
+cask "veracrypt-fuse-t" # uses FUSE-T, so it needs no kernel extension
+cask "zoom"
